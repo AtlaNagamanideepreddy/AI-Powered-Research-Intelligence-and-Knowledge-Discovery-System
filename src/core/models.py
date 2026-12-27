@@ -65,6 +65,7 @@ class Field(BaseModel):
     evidence: list[Evidence] = PydanticField(default_factory=list)
     edited: bool = False
     unverified: bool = False
+    original_value: Optional[str] = None
 
     @field_validator("value", mode="before")
     @classmethod

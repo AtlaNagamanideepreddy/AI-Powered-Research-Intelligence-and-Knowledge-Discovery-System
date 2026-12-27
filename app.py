@@ -12,12 +12,13 @@ from src.services.library import (
     SECTION_ONLINE,
     SECTION_UPLOAD,
 )
+from src.ui.compare_page import render_compare_page
 from src.ui.library_page import render_library_page
 from src.ui.search_page import render_search_page
 from src.ui.section_switch import SECTION_LABELS
 from src.ui.uploads_page import render_uploads_page
 
-PAGES = ("My uploads", "Find online", "Library")
+PAGES = ("My uploads", "Find online", "Library", "Compare")
 
 
 def main() -> None:
@@ -66,6 +67,8 @@ def main() -> None:
         render_search_page(library, settings)
     elif page == "Library":
         render_library_page(library, pdfs_dir=settings.pdfs_dir, settings=settings)
+    elif page == "Compare":
+        render_compare_page(library)
 
 
 if __name__ == "__main__":

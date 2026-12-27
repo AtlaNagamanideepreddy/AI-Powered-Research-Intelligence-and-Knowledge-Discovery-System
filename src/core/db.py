@@ -491,6 +491,7 @@ class Database:
                     "value": field_obj.value,
                     "edited": field_obj.edited,
                     "unverified": field_obj.unverified,
+                    "original_value": field_obj.original_value,
                     "evidence_ids": [ev.id for ev in field_obj.evidence],
                 }
             )
@@ -560,6 +561,7 @@ class Database:
                 evidence=ev_list,
                 edited=bool(raw.get("edited", False)),
                 unverified=bool(raw.get("unverified", False)),
+                original_value=raw.get("original_value"),
             )
 
         return Extraction(

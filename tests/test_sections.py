@@ -181,8 +181,9 @@ def test_streamlit_section_switch_both_mode_and_clears_stale_state(
     at.run()
     assert not at.exception
 
-    # Sidebar has "My uploads", "Find online", "Library".
-    assert tuple(at.sidebar.radio[0].options) == ("My uploads", "Find online", "Library")
+    # Sidebar has "My uploads", "Find online", "Library" (and later analysis pages).
+    sidebar_options = tuple(at.sidebar.radio[0].options)
+    assert {"My uploads", "Find online", "Library"}.issubset(set(sidebar_options))
 
     # Seed stale answer & directions, then navigate to Library and switch to Both.
     at.session_state["last_answer"] = "Old cached answer"
