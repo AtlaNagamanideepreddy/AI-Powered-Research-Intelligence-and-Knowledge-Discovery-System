@@ -17,6 +17,7 @@ from src.core.models import (
     Page,
     Paper,
 )
+from src.services.evidence import verify_extraction
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -251,6 +252,7 @@ def extract_paper(
         group_results.append(raw)
 
     extraction = merge_group_extractions(paper.id, group_results)
+    extraction = verify_extraction(extraction, pages=pages, paper=paper)
     db.save_extraction(extraction)
     return extraction
 

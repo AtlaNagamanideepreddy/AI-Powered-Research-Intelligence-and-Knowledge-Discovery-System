@@ -123,7 +123,8 @@ class Database:
                     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
                     page INTEGER CHECK (page IS NULL OR page >= 1),
                     quote TEXT NOT NULL,
-                    verified INTEGER NOT NULL DEFAULT 0 CHECK (verified IN (0, 1))
+                    verified INTEGER NOT NULL DEFAULT 0 CHECK (verified IN (0, 1)),
+                    source_label TEXT
                 );
                 CREATE INDEX IF NOT EXISTS idx_evidence_paper ON evidence(paper_id);
 
@@ -189,6 +190,12 @@ class Database:
                 conn.execute(
                     "ALTER TABLE papers ADD COLUMN origin TEXT NOT NULL DEFAULT 'online'"
                 )
+            ev_cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(evidence)").fetchall()
+            }
+            if "source_label" not in ev_cols:
+                conn.execute("ALTER TABLE evidence ADD COLUMN source_label TEXT")
 
     # --- Papers ---
 
@@ -396,12 +403,15 @@ class Database:
 
     @staticmethod
     def _row_to_evidence(row: sqlite3.Row) -> Evidence:
+        row_keys = row.keys()
+        source_label = row["source_label"] if "source_label" in row_keys else None
         return Evidence(
             id=row["id"],
             paper_id=row["paper_id"],
             page=row["page"],
             quote=row["quote"],
             verified=bool(row["verified"]),
+            source_label=source_label,
         )
 
     def _upsert_evidences_conn(
@@ -411,16 +421,24 @@ class Database:
             return
         conn.executemany(
             """
-            INSERT INTO evidence (id, paper_id, page, quote, verified)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO evidence (id, paper_id, page, quote, verified, source_label)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 paper_id = excluded.paper_id,
                 page = excluded.page,
                 quote = excluded.quote,
-                verified = excluded.verified
+                verified = excluded.verified,
+                source_label = excluded.source_label
             """,
             [
-                (ev.id, ev.paper_id, ev.page, ev.quote, 1 if ev.verified else 0)
+                (
+                    ev.id,
+                    ev.paper_id,
+                    ev.page,
+                    ev.quote,
+                    1 if ev.verified else 0,
+                    ev.source_label,
+                )
                 for ev in evidences
             ],
         )
@@ -440,7 +458,7 @@ class Database:
         """Fetch one Evidence record by ID."""
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT id, paper_id, page, quote, verified FROM evidence WHERE id = ?",
+                "SELECT id, paper_id, page, quote, verified, source_label FROM evidence WHERE id = ?",
                 (evidence_id,),
             ).fetchone()
         return self._row_to_evidence(row) if row is not None else None
@@ -450,7 +468,7 @@ class Database:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT id, paper_id, page, quote, verified
+                SELECT id, paper_id, page, quote, verified, source_label
                 FROM evidence
                 WHERE paper_id = ?
                 ORDER BY COALESCE(page, 0), id
@@ -472,6 +490,7 @@ class Database:
                 {
                     "value": field_obj.value,
                     "edited": field_obj.edited,
+                    "unverified": field_obj.unverified,
                     "evidence_ids": [ev.id for ev in field_obj.evidence],
                 }
             )
@@ -523,7 +542,7 @@ class Database:
                 return None
 
             ev_rows = conn.execute(
-                "SELECT id, paper_id, page, quote, verified FROM evidence WHERE paper_id = ?",
+                "SELECT id, paper_id, page, quote, verified, source_label FROM evidence WHERE paper_id = ?",
                 (paper_id,),
             ).fetchall()
             evidence_by_id = {r["id"]: self._row_to_evidence(r) for r in ev_rows}
@@ -540,6 +559,7 @@ class Database:
                 value=raw.get("value", "Not reported"),
                 evidence=ev_list,
                 edited=bool(raw.get("edited", False)),
+                unverified=bool(raw.get("unverified", False)),
             )
 
         return Extraction(

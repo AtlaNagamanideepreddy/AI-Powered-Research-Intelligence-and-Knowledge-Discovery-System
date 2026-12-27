@@ -55,6 +55,7 @@ class Evidence(BaseModel):
     page: Optional[int] = PydanticField(default=None, ge=1)
     quote: str
     verified: bool = False
+    source_label: Optional[str] = None
 
 
 class Field(BaseModel):
@@ -63,6 +64,7 @@ class Field(BaseModel):
     value: str = MISSING_FIELD_VALUE
     evidence: list[Evidence] = PydanticField(default_factory=list)
     edited: bool = False
+    unverified: bool = False
 
     @field_validator("value", mode="before")
     @classmethod

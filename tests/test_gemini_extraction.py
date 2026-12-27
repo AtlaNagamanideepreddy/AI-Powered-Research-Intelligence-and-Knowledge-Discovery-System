@@ -301,7 +301,18 @@ def test_library_ui_extract_button_requires_key_and_runs_with_fake_client(
     service.add_paper(paper)
     service.select_paper("p-ui-1", section=SECTION_ONLINE)
 
-    # 1. Missing GEMINI_API_KEY shows a clear error in Library UI.
+    # 1. Missing GEMINI_API_KEY shows a clear error in Library UI (isolated from real .env).
+    empty_env = tmp_path / ".env.empty"
+    empty_env.write_text(f"DB_PATH={db_path}\nDATA_DIR={tmp_path}\n", encoding="utf-8")
+    from src.core import config as config_mod
+
+    real_load_settings = config_mod.load_settings
+    monkeypatch.setattr(
+        config_mod,
+        "load_settings",
+        lambda *a, **kw: real_load_settings(env_path=empty_env),
+    )
+
     at = AppTest.from_file(APP_PATH, default_timeout=15)
     at.run()
     at.sidebar.radio[0].set_value("Library").run()
@@ -316,10 +327,8 @@ def test_library_ui_extract_button_requires_key_and_runs_with_fake_client(
         f"GEMINI_API_KEY=fake-test-key\nDB_PATH={db_path}\nDATA_DIR={tmp_path}\n",
         encoding="utf-8",
     )
-    from src.core import config as config_mod
     from src.services import extraction as extraction_mod
 
-    real_load_settings = config_mod.load_settings
     monkeypatch.setattr(
         config_mod,
         "load_settings",
