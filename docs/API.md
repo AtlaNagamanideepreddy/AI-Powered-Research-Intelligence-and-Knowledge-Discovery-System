@@ -77,3 +77,18 @@ This document explains each external academic API used by the system in plain En
   - `<link title="pdf" href="...">` (or `application/pdf` link) → `Paper.pdf_url`
 - **Limits:** arXiv asks clients to wait **at least 3 seconds** between requests and avoid concurrent requests. Our client waits at least **3.0 s** between calls and caches results for 24 hours.
 - **File that uses it:** `src/api/arxiv.py`
+
+---
+
+## 4. Google Gemini (`google-genai` SDK)
+
+- **Address:** `https://generativelanguage.googleapis.com` (called via the official `google-genai` Python SDK)
+- **Key:** Required for AI extraction, QA, and research-direction synthesis. Stored in `.env` as `GEMINI_API_KEY`, with model name `GEMINI_MODEL` (default `gemini-3.8-flash`). Never logged or displayed.
+- **What we send:**
+  - `model`: configured `GEMINI_MODEL`
+  - `contents`: task instruction + untrusted paper/chunk text wrapped in `<paper>` tags
+  - `config`: `GenerateContentConfig(response_mime_type="application/json", response_schema=<PydanticModel>, temperature=0.1)`
+- **What comes back:** Structured JSON validated directly into the requested Pydantic schema (`response.parsed` or `schema.model_validate_json(response.text)`).
+- **Limits:** Free-tier Gemini API keys enforce requests-per-minute (RPM) and tokens-per-day quotas. Our client retries up to 3 times on HTTP `429` / transient server errors or invalid JSON, raises a friendly `GeminiQuotaError` if quota is exhausted, and caches every validated response in SQLite (`llm_cache`) keyed by the SHA-256 hash of `(prompt, model, schema)`.
+- **File that uses it:** `src/api/gemini.py`
+

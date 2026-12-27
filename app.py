@@ -65,7 +65,7 @@ def main() -> None:
     elif page == "Find online":
         render_search_page(library, settings)
     elif page == "Library":
-        render_library_page(library, pdfs_dir=settings.pdfs_dir)
+        render_library_page(library, pdfs_dir=settings.pdfs_dir, settings=settings)
 
 
 if __name__ == "__main__":

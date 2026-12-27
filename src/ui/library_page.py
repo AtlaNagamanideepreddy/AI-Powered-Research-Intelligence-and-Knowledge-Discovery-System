@@ -7,7 +7,9 @@ from typing import Optional
 
 import streamlit as st
 
+from src.core.config import Settings, load_settings
 from src.core.models import MISSING_FIELD_VALUE, Paper
+from src.services.extraction import extract_selected_with_settings
 from src.services.library import (
     LibraryService,
     SECTION_BOTH,
@@ -194,9 +196,11 @@ def render_library_page(
     library: LibraryService,
     *,
     pdfs_dir: Optional[Path] = None,
+    settings: Optional[Settings] = None,
 ) -> None:
     """Render saved papers filtered by My uploads | Online papers | Both with isolated selections."""
     target_pdfs_dir = Path(pdfs_dir) if pdfs_dir is not None else Path("data/pdfs")
+    active_settings = settings or load_settings()
 
     st.header("Library")
     active_section = render_section_switch(key_prefix="library")
@@ -229,9 +233,49 @@ def render_library_page(
     if active_section == SECTION_BOTH:
         _render_duplicate_title_warnings(library)
 
-    col_saved, col_selected, col_export = st.columns([1, 1, 1])
+    col_saved, col_selected, col_extract, col_export = st.columns([1, 1, 1.2, 1.2])
     col_saved.metric("Papers in View", len(papers))
     col_selected.metric("Selected for Analysis", f"{len(selected_ids)} / {library.max_selected}")
+    with col_extract:
+        if st.button(
+            "Extract selected",
+            type="primary",
+            disabled=not selected_papers,
+            key=f"btn_extract_{active_section}",
+            use_container_width=True,
+        ):
+            if len(selected_papers) > library.max_selected:
+                st.error(
+                    f"Cannot extract {len(selected_papers)} papers at once (max {library.max_selected})."
+                )
+            elif not active_settings.gemini_api_key:
+                st.error(
+                    "Missing GEMINI_API_KEY in .env. Add your Gemini key to run extraction."
+                )
+            else:
+                progress_bar = st.progress(0.0, text="Starting extraction...")
+                total = len(selected_papers)
+
+                def _on_progress(idx: int, count: int, item: Paper) -> None:
+                    progress_bar.progress(
+                        idx / max(1, count),
+                        text=f"Extracting ({idx}/{count}): {item.title[:60]}",
+                    )
+
+                batch = extract_selected_with_settings(
+                    selected_papers,
+                    library.db,
+                    settings=active_settings,
+                    progress_callback=_on_progress,
+                )
+                progress_bar.progress(1.0, text="Extraction finished.")
+                st.session_state["library_extract_report"] = {
+                    "succeeded": len(batch.succeeded),
+                    "skipped": batch.skipped,
+                    "failed": batch.failed,
+                }
+                st.rerun()
+
     with col_export:
         export_target = selected_papers if selected_papers else papers
         if export_target:
@@ -242,6 +286,15 @@ def render_library_page(
                 mime="text/csv",
                 use_container_width=True,
             )
+
+    extract_report = st.session_state.pop("library_extract_report", None)
+    if extract_report:
+        if extract_report["succeeded"]:
+            st.success(f"Extracted and saved {extract_report['succeeded']} paper(s).")
+        for pid, reason in extract_report["skipped"].items():
+            st.warning(f"Skipped `{pid}`: {reason}")
+        for pid, err in extract_report["failed"].items():
+            st.error(f"Failed `{pid}`: {err}")
 
     if not papers:
         if active_section == SECTION_UPLOAD:
