@@ -114,6 +114,7 @@ class Database:
                     id TEXT PRIMARY KEY,
                     paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
                     page INTEGER CHECK (page IS NULL OR page >= 1),
+                    section TEXT NOT NULL DEFAULT 'Other',
                     text TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_chunks_paper_page ON chunks(paper_id, page);
@@ -196,6 +197,14 @@ class Database:
             }
             if "source_label" not in ev_cols:
                 conn.execute("ALTER TABLE evidence ADD COLUMN source_label TEXT")
+            chunk_cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(chunks)").fetchall()
+            }
+            if "section" not in chunk_cols:
+                conn.execute(
+                    "ALTER TABLE chunks ADD COLUMN section TEXT NOT NULL DEFAULT 'Other'"
+                )
 
     # --- Papers ---
 
@@ -297,8 +306,8 @@ class Database:
                 )
             if chunks:
                 conn.executemany(
-                    "INSERT INTO chunks (id, paper_id, page, text) VALUES (?, ?, ?, ?)",
-                    [(c.id, c.paper_id, c.page, c.text) for c in chunks],
+                    "INSERT INTO chunks (id, paper_id, page, section, text) VALUES (?, ?, ?, ?, ?)",
+                    [(c.id, c.paper_id, c.page, c.section, c.text) for c in chunks],
                 )
 
     def list_papers(self, origin: Optional[str] = None) -> list[Paper]:
@@ -361,33 +370,42 @@ class Database:
         with self._connect() as conn:
             conn.executemany(
                 """
-                INSERT INTO chunks (id, paper_id, page, text)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO chunks (id, paper_id, page, section, text)
+                VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     paper_id = excluded.paper_id,
                     page = excluded.page,
+                    section = excluded.section,
                     text = excluded.text
                 """,
-                [(c.id, c.paper_id, c.page, c.text) for c in chunks],
+                [(c.id, c.paper_id, c.page, c.section, c.text) for c in chunks],
             )
 
     def get_chunk(self, chunk_id: str) -> Optional[Chunk]:
         """Fetch one Chunk by ID."""
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT id, paper_id, page, text FROM chunks WHERE id = ?",
+                "SELECT id, paper_id, page, section, text FROM chunks WHERE id = ?",
                 (chunk_id,),
             ).fetchone()
         if row is None:
             return None
-        return Chunk(id=row["id"], paper_id=row["paper_id"], page=row["page"], text=row["text"])
+        row_keys = row.keys()
+        section = row["section"] if "section" in row_keys and row["section"] else "Other"
+        return Chunk(
+            id=row["id"],
+            paper_id=row["paper_id"],
+            page=row["page"],
+            section=section,
+            text=row["text"],
+        )
 
     def get_chunks(self, paper_id: str) -> list[Chunk]:
         """Return all chunks for a paper ordered by page then ID."""
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT id, paper_id, page, text
+                SELECT id, paper_id, page, section, text
                 FROM chunks
                 WHERE paper_id = ?
                 ORDER BY COALESCE(page, 0), id
@@ -395,7 +413,13 @@ class Database:
                 (paper_id,),
             ).fetchall()
         return [
-            Chunk(id=r["id"], paper_id=r["paper_id"], page=r["page"], text=r["text"])
+            Chunk(
+                id=r["id"],
+                paper_id=r["paper_id"],
+                page=r["page"],
+                section=r["section"] if "section" in r.keys() and r["section"] else "Other",
+                text=r["text"],
+            )
             for r in rows
         ]
 

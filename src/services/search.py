@@ -171,14 +171,35 @@ def search_all(
     ]
 
     if searchers is None:
+        from src.api.base import BaseAPIClient
+
+        cache_only = bool(active_settings.demo_mode)
+        oa_client = BaseAPIClient(
+            openalex.OPENALEX_SOURCE,
+            min_interval=openalex.OPENALEX_MIN_INTERVAL_SECONDS,
+            db=active_db,
+            cache_only=cache_only,
+        )
+        s2_client = BaseAPIClient(
+            semantic_scholar.SEMANTIC_SCHOLAR_SOURCE,
+            min_interval=semantic_scholar.SEMANTIC_SCHOLAR_MIN_INTERVAL_SECONDS,
+            db=active_db,
+            cache_only=cache_only,
+        )
+        ax_client = BaseAPIClient(
+            arxiv.ARXIV_SOURCE,
+            min_interval=arxiv.ARXIV_MIN_INTERVAL_SECONDS,
+            db=active_db,
+            cache_only=cache_only,
+        )
         active_searchers: dict[str, SearcherFn] = {
             "openalex": lambda q, n: openalex.search(
-                q, n, api_key=active_settings.openalex_api_key, db=active_db
+                q, n, api_key=active_settings.openalex_api_key, db=active_db, client=oa_client
             ),
             "semantic_scholar": lambda q, n: semantic_scholar.search(
-                q, n, api_key=active_settings.semantic_scholar_api_key, db=active_db
+                q, n, api_key=active_settings.semantic_scholar_api_key, db=active_db, client=s2_client
             ),
-            "arxiv": lambda q, n: arxiv.search(q, n, db=active_db),
+            "arxiv": lambda q, n: arxiv.search(q, n, db=active_db, client=ax_client),
         }
     else:
         active_searchers = dict(searchers)

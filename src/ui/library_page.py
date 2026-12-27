@@ -9,7 +9,6 @@ import streamlit as st
 
 from src.core.config import Settings, load_settings
 from src.core.models import MISSING_FIELD_VALUE, Paper
-from src.services.extraction import extract_selected_with_settings
 from src.services.library import (
     LibraryService,
     SECTION_BOTH,
@@ -19,6 +18,7 @@ from src.services.library import (
 )
 from src.services.pdf_download import DuplicatePDFError, PDFDownloadError
 from src.services.pdf_extract import PDFExtractionError
+from src.services.pipeline import analyse_selected_papers
 from src.ui.section_switch import SECTION_LABELS, render_section_switch
 
 
@@ -86,6 +86,8 @@ def _render_library_card(
     st.session_state[select_key] = paper.id in selected_ids
     pages = library.get_pages(paper.id)
     chunks = library.get_chunks(paper.id)
+    has_extraction = library.db.get_extraction(paper.id) is not None
+    ext_badge = "`Analysed`" if has_extraction else "`Pending analysis`"
 
     with st.container(border=True):
         left, right = st.columns([4, 1.8])
@@ -101,6 +103,7 @@ def _render_library_card(
                 f"Sources: {sources_label}"
             )
             st.write(
+                f"**Status:** {ext_badge}  |  "
                 f"**Origin:** `{paper.origin}`  |  "
                 f"**Text status:** `{paper.text_status}`  |  "
                 f"**Pages:** {len(pages)}  |  "
@@ -237,42 +240,44 @@ def render_library_page(
     col_saved.metric("Papers in View", len(papers))
     col_selected.metric("Selected for Analysis", f"{len(selected_ids)} / {library.max_selected}")
     with col_extract:
+        force_reextract = st.checkbox(
+            "Re-extract existing",
+            value=False,
+            key=f"chk_force_reextract_{active_section}",
+        )
         if st.button(
-            "Extract selected",
+            "Analyse selected",
             type="primary",
             disabled=not selected_papers,
-            key=f"btn_extract_{active_section}",
+            key=f"btn_analyse_{active_section}",
             use_container_width=True,
         ):
             if len(selected_papers) > library.max_selected:
                 st.error(
-                    f"Cannot extract {len(selected_papers)} papers at once (max {library.max_selected})."
+                    f"Cannot analyse {len(selected_papers)} papers at once (max {library.max_selected})."
                 )
-            elif not active_settings.gemini_api_key:
+            elif not active_settings.demo_mode and not active_settings.gemini_api_key:
                 st.error(
-                    "Missing GEMINI_API_KEY in .env. Add your Gemini key to run extraction."
+                    "Missing GEMINI_API_KEY in .env. Add your Gemini key to run analysis."
                 )
             else:
-                progress_bar = st.progress(0.0, text="Starting extraction...")
-                total = len(selected_papers)
+                progress_bar = st.progress(0.0, text="Starting analysis...")
 
-                def _on_progress(idx: int, count: int, item: Paper) -> None:
-                    progress_bar.progress(
-                        idx / max(1, count),
-                        text=f"Extracting ({idx}/{count}): {item.title[:60]}",
-                    )
+                def _on_progress(idx: int, count: int, status_text: str) -> None:
+                    progress_bar.progress(idx / max(1, count), text=status_text)
 
-                batch = extract_selected_with_settings(
+                pipeline_res = analyse_selected_papers(
                     selected_papers,
                     library.db,
                     settings=active_settings,
                     progress_callback=_on_progress,
+                    force_reextract=bool(force_reextract),
                 )
-                progress_bar.progress(1.0, text="Extraction finished.")
-                st.session_state["library_extract_report"] = {
-                    "succeeded": len(batch.succeeded),
-                    "skipped": batch.skipped,
-                    "failed": batch.failed,
+                progress_bar.progress(1.0, text="Analysis finished.")
+                st.session_state["library_analyse_report"] = {
+                    "succeeded": len(pipeline_res.succeeded),
+                    "skipped": pipeline_res.skipped,
+                    "failed": pipeline_res.failed,
                 }
                 st.rerun()
 
@@ -287,13 +292,13 @@ def render_library_page(
                 use_container_width=True,
             )
 
-    extract_report = st.session_state.pop("library_extract_report", None)
-    if extract_report:
-        if extract_report["succeeded"]:
-            st.success(f"Extracted and saved {extract_report['succeeded']} paper(s).")
-        for pid, reason in extract_report["skipped"].items():
-            st.warning(f"Skipped `{pid}`: {reason}")
-        for pid, err in extract_report["failed"].items():
+    analyse_report = st.session_state.pop("library_analyse_report", None)
+    if analyse_report:
+        if analyse_report["succeeded"]:
+            st.success(f"Analysed and saved {analyse_report['succeeded']} paper(s).")
+        for pid, reason in analyse_report["skipped"].items():
+            st.info(f"Skipped `{pid}`: {reason}")
+        for pid, err in analyse_report["failed"].items():
             st.error(f"Failed `{pid}`: {err}")
 
     if not papers:

@@ -76,6 +76,7 @@ class GeminiClient:
         max_retries: int = DEFAULT_GEMINI_MAX_RETRIES,
         sleep_fn: Callable[[float], None] = time.sleep,
         sdk_client: Optional[Any] = None,
+        cache_only: Optional[bool] = None,
     ) -> None:
         active_settings = settings or load_settings()
         self.api_key = api_key or active_settings.gemini_api_key
@@ -84,6 +85,9 @@ class GeminiClient:
         self.max_retries = max(0, int(max_retries))
         self.sleep_fn = sleep_fn
         self._sdk_client = sdk_client
+        self.cache_only = (
+            bool(cache_only) if cache_only is not None else bool(active_settings.demo_mode)
+        )
 
     def _get_sdk_client(self) -> Any:
         if self._sdk_client is not None:
@@ -132,6 +136,11 @@ class GeminiClient:
                     return schema.model_validate_json(cached_json)
                 except ValidationError:
                     pass
+
+        if self.cache_only:
+            raise GeminiError(
+                "DEMO_MODE=1 is active and no cached Gemini response was found for this request."
+            )
 
         last_exc: Optional[Exception] = None
         for attempt in range(self.max_retries + 1):

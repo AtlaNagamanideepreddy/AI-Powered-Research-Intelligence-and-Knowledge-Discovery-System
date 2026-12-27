@@ -1,0 +1,8 @@
+# Streamlit theme configuration matching the dark navy/indigo Research AI design.
+[theme]
+base = "dark"
+primaryColor = "#6366F1"
+backgroundColor = "#0A0E24"
+secondaryBackgroundColor = "#111838"
+textColor = "#F8FAFC"
+font = "sans serif"

@@ -316,18 +316,19 @@ def test_library_ui_extract_button_requires_key_and_runs_with_fake_client(
     at = AppTest.from_file(APP_PATH, default_timeout=15)
     at.run()
     at.sidebar.radio[0].set_value("Library").run()
-    extract_btn = [b for b in at.button if b.label == "Extract selected"][0]
-    extract_btn.click().run()
+    analyse_btn = [b for b in at.button if b.label == "Analyse selected"][0]
+    analyse_btn.click().run()
     assert not at.exception
     assert any("GEMINI_API_KEY" in err.value for err in at.error)
 
-    # 2. With key set in a temp .env and FakeClient patched into extraction service, Extract saves to SQLite.
+    # 2. With key set in a temp .env and FakeClient patched into pipeline, Analyse saves to SQLite.
     temp_env = tmp_path / ".env"
     temp_env.write_text(
         f"GEMINI_API_KEY=fake-test-key\nDB_PATH={db_path}\nDATA_DIR={tmp_path}\n",
         encoding="utf-8",
     )
-    from src.services import extraction as extraction_mod
+    import numpy as np
+    from src.services import pipeline as pipeline_mod
 
     monkeypatch.setattr(
         config_mod,
@@ -343,7 +344,14 @@ def test_library_ui_extract_button_requires_key_and_runs_with_fake_client(
         dataset_names=["DatasetY"],
     )
     monkeypatch.setattr(
-        extraction_mod,
+        pipeline_mod,
+        "SentenceTransformerEmbedder",
+        lambda *a, **kw: SimpleNamespace(
+            encode=lambda texts: np.ones((len(texts), 4), dtype=np.float32)
+        ),
+    )
+    monkeypatch.setattr(
+        pipeline_mod,
         "GeminiClient",
         lambda **kwargs: FakeClient(responses=[fake_schema], db=kwargs.get("db")),
     )
@@ -351,10 +359,10 @@ def test_library_ui_extract_button_requires_key_and_runs_with_fake_client(
     at2 = AppTest.from_file(APP_PATH, default_timeout=15)
     at2.run()
     at2.sidebar.radio[0].set_value("Library").run()
-    extract_btn2 = [b for b in at2.button if b.label == "Extract selected"][0]
-    extract_btn2.click().run()
+    analyse_btn2 = [b for b in at2.button if b.label == "Analyse selected"][0]
+    analyse_btn2.click().run()
     assert not at2.exception
-    assert any("Extracted and saved 1 paper(s)" in s.value for s in at2.success)
+    assert any("Analysed and saved 1 paper(s)" in s.value for s in at2.success)
 
     saved = service.db.get_extraction("p-ui-1")
     assert saved is not None

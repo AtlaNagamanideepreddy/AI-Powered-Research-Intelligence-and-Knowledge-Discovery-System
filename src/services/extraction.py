@@ -29,6 +29,13 @@ EXTRACTION_INSTRUCTION = (
     "with no quotes. No outside knowledge. List short names of methods and datasets used."
 )
 
+EXTRACTION_GUIDANCE = (
+    "Check every section carefully (Abstract, Introduction, Method, Experiments, Results, "
+    "Discussion, and Conclusion). Limitations and future work often appear inside Discussion "
+    "or Conclusion paragraphs even without a dedicated heading. Extract all stated datasets, "
+    "evaluation metrics, and quantitative/qualitative results."
+)
+
 EXTRACTION_FIELD_NAMES = (
     "objective",
     "method",
@@ -130,7 +137,8 @@ def build_extraction_prompt(paper: Paper, pages: Sequence[Page]) -> str:
 
     paper_block = "\n\n".join(body_parts)
     return (
-        f"{EXTRACTION_INSTRUCTION}\n\n"
+        f"{EXTRACTION_INSTRUCTION}\n"
+        f"{EXTRACTION_GUIDANCE}\n\n"
         f"Paper title: {paper.title}\n"
         f"<paper>\n{paper_block}\n</paper>"
     )

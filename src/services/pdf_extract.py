@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 
 import pymupdf
 from pydantic import BaseModel, Field
@@ -13,6 +13,38 @@ from src.core.models import Page, TextStatus
 
 SCANNED_MIN_CHARS = 40
 _GUTTER_MARGIN_RATIO = 0.08
+
+_HEADING_PREFIX_RE = re.compile(
+    r"^\s*(?:(?:\d+(?:\.\d+)*|[IVXLCDM]+|[A-Z])[\.\):]\s+|\d+(?:\.\d+)*\s+)"
+)
+
+_SECTION_SYNONYMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Abstract", ("abstract",)),
+    ("Introduction", ("introduction", "overview")),
+    ("Related work", ("related work", "related works", "background", "literature review", "prior work")),
+    ("Method", ("method", "methods", "methodology", "approach", "proposed method", "proposed approach", "proposed system", "system architecture", "architecture")),
+    ("Dataset", ("dataset", "datasets", "data", "data availability", "experimental setup", "corpus")),
+    ("Results", ("results", "experiments", "experimental results", "evaluation", "findings")),
+    ("Discussion", ("discussion", "analysis")),
+    ("Limitations", ("limitations", "limitation", "threats to validity")),
+    ("Future work", ("future work", "future directions", "future research")),
+    ("Conclusion", ("conclusion", "conclusions", "concluding remarks", "summary")),
+)
+
+
+def detect_heading_section(line: str) -> Optional[str]:
+    """Detect whether a short line is a standard academic section heading."""
+    cleaned = re.sub(r"[ \t]+", " ", (line or "")).strip()
+    if not cleaned or len(cleaned) > 80 or len(cleaned.split()) > 8:
+        return None
+    # Strip trailing colon or punctuation.
+    stripped = _HEADING_PREFIX_RE.sub("", cleaned).rstrip(".:- ").strip().lower()
+    if not stripped:
+        return None
+    for canonical, aliases in _SECTION_SYNONYMS:
+        if stripped in aliases:
+            return canonical
+    return None
 
 
 class PDFExtractionError(RuntimeError):
@@ -47,14 +79,24 @@ def clean_extracted_text(raw_text: str) -> str:
     text = text.replace("\u00ad", "")
     # Join words split across a line break with a trailing hyphen (e.g., "algo-\nrithm").
     text = re.sub(r"([A-Za-z])-\s*\n\s*([a-z])", r"\1\2", text)
-    # Collapse single line breaks inside paragraphs while preserving blank-line breaks.
+    # Collapse single line breaks inside paragraphs while preserving blank-line breaks and heading lines.
     paragraphs = re.split(r"\n\s*\n+", text)
     cleaned_paragraphs: list[str] = []
     for para in paragraphs:
-        joined = re.sub(r"\s*\n\s*", " ", para)
-        joined = re.sub(r"[ \t]+", " ", joined).strip()
-        if joined:
-            cleaned_paragraphs.append(joined)
+        lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in para.split("\n")]
+        buffer: list[str] = []
+        for ln in lines:
+            if not ln:
+                continue
+            if detect_heading_section(ln) is not None:
+                if buffer:
+                    cleaned_paragraphs.append(" ".join(buffer))
+                    buffer = []
+                cleaned_paragraphs.append(ln)
+            else:
+                buffer.append(ln)
+        if buffer:
+            cleaned_paragraphs.append(" ".join(buffer))
     return "\n\n".join(cleaned_paragraphs)
 
 

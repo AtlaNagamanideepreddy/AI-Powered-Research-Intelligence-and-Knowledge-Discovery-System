@@ -128,6 +128,7 @@ class BaseAPIClient:
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
         default_headers: Optional[Mapping[str, str]] = None,
+        cache_only: bool = False,
     ) -> None:
         self.source = source
         self.min_interval = max(0.0, float(min_interval))
@@ -138,6 +139,7 @@ class BaseAPIClient:
         self.session = session or requests.Session()
         self.sleep_fn = sleep_fn
         self.clock_fn = clock_fn
+        self.cache_only = bool(cache_only)
         self.default_headers: dict[str, str] = {"User-Agent": DEFAULT_USER_AGENT}
         if default_headers:
             self.default_headers.update(default_headers)
@@ -211,6 +213,12 @@ class BaseAPIClient:
                 if response_type == "text":
                     return cached.get("text", "") if isinstance(cached, dict) else str(cached)
                 return cached
+
+        if self.cache_only:
+            raise APIError(
+                self.source,
+                "DEMO_MODE=1 is active and no cached response was found for this query.",
+            )
 
         merged_headers = dict(self.default_headers)
         if headers:

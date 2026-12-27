@@ -128,7 +128,10 @@ class LibraryService:
             extraction = extract_pdf(saved_path, paper_id=paper_id)
         except Exception:
             if saved_path.exists() and self.db.get_paper_by_sha256(sha256) is None:
-                saved_path.unlink(missing_ok=True)
+                try:
+                    saved_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
             raise
 
         chunks = (
@@ -183,7 +186,10 @@ class LibraryService:
             extraction = extract_pdf(saved_path, paper_id=paper.id)
         except Exception:
             if saved_path.exists() and self.db.get_paper_by_sha256(sha256) is None:
-                saved_path.unlink(missing_ok=True)
+                try:
+                    saved_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
             raise
 
         chunks = (
@@ -255,6 +261,25 @@ class LibraryService:
         self.db.save_paper(updated)
         self.db.replace_pages_and_chunks(paper.id, [], chunks)
         return IngestResult(paper=updated, page_count=0, chunk_count=len(chunks))
+
+    def reprocess_existing_papers(self) -> int:
+        """Re-extract or re-chunk existing saved papers so every chunk carries a section label."""
+        count = 0
+        for paper in self.db.list_papers():
+            if paper.pdf_path and Path(paper.pdf_path).exists():
+                self.extract_local_paper_pdf(paper.id)
+                count += 1
+            elif paper.text_status == "full_text":
+                pages = self.db.get_pages(paper.id)
+                if pages:
+                    chunks = chunk_pages(pages, paper_id=paper.id)
+                    self.db.replace_pages_and_chunks(paper.id, pages, chunks)
+                    count += 1
+            elif paper.text_status == "abstract_only" and (paper.abstract or "").strip():
+                chunks = chunk_abstract(paper)
+                self.db.replace_pages_and_chunks(paper.id, [], chunks)
+                count += 1
+        return count
 
     def download_and_extract_paper(
         self,

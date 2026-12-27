@@ -10,6 +10,20 @@ TextStatus = Literal["metadata_only", "full_text", "abstract_only", "scanned"]
 PaperOrigin = Literal["upload", "online"]
 MISSING_FIELD_VALUE = "Not reported"
 
+PAPER_SECTIONS: tuple[str, ...] = (
+    "Abstract",
+    "Introduction",
+    "Related work",
+    "Method",
+    "Dataset",
+    "Results",
+    "Discussion",
+    "Limitations",
+    "Future work",
+    "Conclusion",
+    "Other",
+)
+
 
 class Paper(BaseModel):
     """Metadata and local file state for a research paper."""
@@ -44,6 +58,7 @@ class Chunk(BaseModel):
     id: str
     paper_id: str
     page: Optional[int] = PydanticField(default=None, ge=1)
+    section: str = "Other"
     text: str
 
 

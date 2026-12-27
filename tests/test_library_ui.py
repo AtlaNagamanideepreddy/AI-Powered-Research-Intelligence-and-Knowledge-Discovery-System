@@ -109,7 +109,8 @@ def test_streamlit_search_add_select_survives_restart_and_redacts_secrets(
     at.sidebar.radio[0].set_value("Library").run()
     assert not at.exception
     assert any("metadata_only" in m.value for m in at.markdown)
-    at.checkbox[0].check().run()
+    sel_cb = [cb for cb in at.checkbox if cb.key == "lib_select_online_paper-1"][0]
+    sel_cb.check().run()
     assert not at.exception
 
     # Simulate full app restart with a brand-new AppTest session against the same SQLite DB.
@@ -117,8 +118,8 @@ def test_streamlit_search_add_select_survives_restart_and_redacts_secrets(
     restarted.run()
     restarted.sidebar.radio[0].set_value("Library").run()
     assert not restarted.exception
-    assert len(restarted.checkbox) == 1
-    assert restarted.checkbox[0].value is True
+    restarted_cb = [cb for cb in restarted.checkbox if cb.key == "lib_select_online_paper-1"][0]
+    assert restarted_cb.value is True
 
     # Remove paper from Library and confirm empty state.
     remove_btn = [b for b in restarted.button if b.label == "Remove"][0]
