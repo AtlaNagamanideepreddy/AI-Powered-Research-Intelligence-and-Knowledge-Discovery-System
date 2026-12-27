@@ -44,7 +44,7 @@ def main() -> None:
     if page == "Search":
         render_search_page(library, settings)
     elif page == "Library":
-        render_library_page(library)
+        render_library_page(library, pdfs_dir=settings.pdfs_dir)
 
 
 if __name__ == "__main__":

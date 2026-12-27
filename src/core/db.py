@@ -250,6 +250,36 @@ class Database:
             row = conn.execute("SELECT * FROM papers WHERE id = ?", (paper_id,)).fetchone()
         return self._row_to_paper(row) if row is not None else None
 
+    def get_paper_by_sha256(self, pdf_sha256: str) -> Optional[Paper]:
+        """Fetch one Paper matching a PDF SHA-256 digest."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM papers WHERE pdf_sha256 = ? LIMIT 1",
+                (pdf_sha256,),
+            ).fetchone()
+        return self._row_to_paper(row) if row is not None else None
+
+    def replace_pages_and_chunks(
+        self,
+        paper_id: str,
+        pages: Sequence[Page],
+        chunks: Sequence[Chunk],
+    ) -> None:
+        """Atomically replace all stored pages and chunks for a paper."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM pages WHERE paper_id = ?", (paper_id,))
+            conn.execute("DELETE FROM chunks WHERE paper_id = ?", (paper_id,))
+            if pages:
+                conn.executemany(
+                    "INSERT INTO pages (paper_id, page, text) VALUES (?, ?, ?)",
+                    [(p.paper_id, p.page, p.text) for p in pages],
+                )
+            if chunks:
+                conn.executemany(
+                    "INSERT INTO chunks (id, paper_id, page, text) VALUES (?, ?, ?, ?)",
+                    [(c.id, c.paper_id, c.page, c.text) for c in chunks],
+                )
+
     def list_papers(self) -> list[Paper]:
         """Return all saved papers ordered by creation time then title."""
         with self._connect() as conn:
