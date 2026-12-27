@@ -1,0 +1,14 @@
+# Python dependencies for the Research Intelligence and Knowledge Discovery System.
+streamlit
+pydantic
+PyMuPDF
+sentence-transformers
+faiss-cpu
+networkx
+pyvis
+pandas
+openpyxl
+requests
+google-genai
+python-dotenv
+pytest

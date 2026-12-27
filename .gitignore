@@ -1,0 +1,33 @@
+# Git ignore rules for secrets, virtual environments, caches, and runtime data.
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python virtual environments and build artifacts
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data, databases, downloaded PDFs, indexes, and logs
+data/*
+!data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+*.faiss
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
