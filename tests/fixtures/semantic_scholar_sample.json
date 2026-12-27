@@ -1,0 +1,33 @@
+{
+  "total": 2,
+  "data": [
+    {
+      "paperId": "s2-rag-2020",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "abstract": "We explore a general-purpose fine-tuning recipe for retrieval-augmented generation models.",
+      "year": 2020,
+      "authors": [
+        {"name": "Patrick Lewis"},
+        {"name": "Ethan Perez"},
+        {"name": "Aleksandra Piktus"}
+      ],
+      "externalIds": {
+        "DOI": "10.48550/ARXIV.2005.11401",
+        "ArXiv": "2005.11401"
+      },
+      "openAccessPdf": {
+        "url": "https://arxiv.org/pdf/2005.11401.pdf",
+        "status": "GREEN"
+      }
+    },
+    {
+      "paperId": "s2-title-only-2021",
+      "title": "Dense Passage Retrieval: A Practical Study!",
+      "abstract": "Evaluating dense retrievers on open-domain question answering.",
+      "year": 2021,
+      "authors": [{"name": "Jane Doe"}],
+      "externalIds": {},
+      "openAccessPdf": null
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "id": "https://openalex.org/W3030163527",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "publication_year": 2020,
+      "doi": "https://doi.org/10.48550/arXiv.2005.11401",
+      "ids": {
+        "openalex": "https://openalex.org/W3030163527",
+        "doi": "https://doi.org/10.48550/arXiv.2005.11401",
+        "arxiv": "https://arxiv.org/abs/2005.11401v4"
+      },
+      "authorships": [
+        {"author": {"display_name": "Patrick Lewis"}},
+        {"author": {"display_name": "Ethan Perez"}}
+      ],
+      "topics": [
+        {"display_name": "Natural Language Processing"},
+        {"display_name": "Information Retrieval"}
+      ],
+      "best_oa_location": {
+        "is_oa": true,
+        "pdf_url": "https://arxiv.org/pdf/2005.11401.pdf"
+      },
+      "abstract_inverted_index": {
+        "We": [0],
+        "explore": [1],
+        "retrieval-augmented": [2],
+        "generation": [3],
+        "for": [4],
+        "NLP": [5],
+        "tasks.": [6]
+      }
+    },
+    {
+      "id": "https://openalex.org/W9999999999",
+      "title": "Closed Access Survey on Vector Search",
+      "publication_year": 2023,
+      "doi": null,
+      "ids": {"openalex": "https://openalex.org/W9999999999"},
+      "authorships": [{"author": {"display_name": "Ada Lovelace"}}],
+      "topics": [{"display_name": "Vector Search"}],
+      "best_oa_location": null,
+      "primary_location": {
+        "is_oa": false,
+        "pdf_url": "https://paywalled.example/paper.pdf"
+      },
+      "locations": [],
+      "abstract_inverted_index": null
+    }
+  ]
+}

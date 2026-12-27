@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <title>ArXiv Query: search_query=all:retrieval augmented generation</title>
+  <entry>
+    <id>http://arxiv.org/abs/2005.11401v4</id>
+    <published>2020-05-22T17:58:02Z</published>
+    <title>Retrieval-Augmented Generation for
+      Knowledge-Intensive NLP Tasks</title>
+    <summary>  Large pre-trained language models store factual knowledge in parameters.
+      We combine parametric and non-parametric memory.  </summary>
+    <author><name>Patrick Lewis</name></author>
+    <author><name>Ethan Perez</name></author>
+    <arxiv:doi>10.48550/arXiv.2005.11401</arxiv:doi>
+    <link rel="alternate" type="text/html" href="http://arxiv.org/abs/2005.11401v4"/>
+    <link title="pdf" rel="related" type="application/pdf" href="http://arxiv.org/pdf/2005.11401v4"/>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2104.07567v2</id>
+    <published>2021-04-15T12:00:00Z</published>
+    <title>Dense Passage Retrieval: A Practical Study</title>
+    <summary>Short abstract about DPR benchmarks.</summary>
+    <author><name>Jane Doe</name></author>
+    <link title="pdf" rel="related" type="application/pdf" href="http://arxiv.org/pdf/2104.07567v2"/>
+    <category term="cs.IR"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2312.10997v1</id>
+    <published>2023-12-18T00:00:00Z</published>
+    <title>Modular RAG Survey</title>
+    <summary>Survey of modular retrieval-augmented generation architectures.</summary>
+    <author><name>Yunfan Gao</name></author>
+    <category term="cs.CL"/>
+  </entry>
+</feed>
