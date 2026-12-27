@@ -1,4 +1,4 @@
-# Streamlit Search page for querying academic APIs and adding papers to the library.
+# Streamlit 'Find online' page for querying academic APIs and adding papers to the online section.
 
 from __future__ import annotations
 
@@ -60,8 +60,9 @@ def _render_result_card(paper: Paper, library: LibraryService, saved_ids: set[st
                 type="primary",
                 use_container_width=True,
             ):
-                library.add_paper(paper)
-                st.success("Added to library.")
+                online_paper = paper.model_copy(update={"origin": "online"})
+                library.add_paper(online_paper)
+                st.success("Added to Online papers.")
                 st.rerun()
 
         abstract_text = paper.abstract if paper.abstract else MISSING_FIELD_VALUE
@@ -75,11 +76,11 @@ def _render_result_card(paper: Paper, library: LibraryService, saved_ids: set[st
 
 
 def render_search_page(library: LibraryService, settings: Settings) -> None:
-    """Render the online paper search screen and save selected results to SQLite."""
-    st.header("Search Papers")
+    """Render the Find online paper search screen and save selected results to SQLite."""
+    st.header("Find online")
     st.caption(
-        "Searches OpenAlex, Semantic Scholar, and arXiv, merges duplicates, and shows warnings "
-        "if any source fails."
+        "Searches OpenAlex, Semantic Scholar, and arXiv, merges duplicates, and adds results "
+        "to your **Online papers** section (`origin='online'`)."
     )
 
     with st.form("search_papers_form"):

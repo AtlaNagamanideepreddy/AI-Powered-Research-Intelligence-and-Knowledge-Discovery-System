@@ -86,6 +86,7 @@ def test_streamlit_search_add_select_survives_restart_and_redacts_secrets(
 
     at = AppTest.from_file(APP_PATH, default_timeout=15)
     at.run()
+    at.sidebar.radio[0].set_value("Find online").run()
     assert not at.exception
 
     # Search for a topic and submit.
@@ -123,7 +124,7 @@ def test_streamlit_search_add_select_survives_restart_and_redacts_secrets(
     remove_btn = [b for b in restarted.button if b.label == "Remove"][0]
     remove_btn.click().run()
     assert not restarted.exception
-    assert any("library is empty" in info.value.lower() for info in restarted.info)
+    assert any("no online papers yet" in info.value.lower() for info in restarted.info)
 
 
 def test_library_ui_enforces_max_20_selection_limit(
@@ -145,7 +146,7 @@ def test_library_ui_enforces_max_20_selection_limit(
     assert not at.exception
 
     # Attempt to select the 21st paper.
-    cb_21 = [cb for cb in at.checkbox if cb.key == "lib_select_paper-21"][0]
+    cb_21 = [cb for cb in at.checkbox if cb.key == "lib_select_online_paper-21"][0]
     cb_21.check().run()
     assert not at.exception
     assert any("at most 20 papers" in err.value.lower() for err in at.error)

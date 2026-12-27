@@ -7,6 +7,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field as PydanticField, field_validator
 
 TextStatus = Literal["metadata_only", "full_text", "abstract_only", "scanned"]
+PaperOrigin = Literal["upload", "online"]
 MISSING_FIELD_VALUE = "Not reported"
 
 
@@ -22,6 +23,7 @@ class Paper(BaseModel):
     arxiv_id: Optional[str] = None
     topics: list[str] = PydanticField(default_factory=list)
     sources: list[str] = PydanticField(default_factory=list)
+    origin: PaperOrigin = "online"
     pdf_url: Optional[str] = None
     pdf_path: Optional[str] = None
     pdf_sha256: Optional[str] = None

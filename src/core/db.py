@@ -92,6 +92,7 @@ class Database:
                     arxiv_id TEXT,
                     topics_json TEXT NOT NULL,
                     sources_json TEXT NOT NULL,
+                    origin TEXT NOT NULL DEFAULT 'online' CHECK (origin IN ('upload', 'online')),
                     pdf_url TEXT,
                     pdf_path TEXT,
                     pdf_sha256 TEXT,
@@ -180,11 +181,21 @@ class Database:
                 );
                 """
             )
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(papers)").fetchall()
+            }
+            if "origin" not in cols:
+                conn.execute(
+                    "ALTER TABLE papers ADD COLUMN origin TEXT NOT NULL DEFAULT 'online'"
+                )
 
     # --- Papers ---
 
     @staticmethod
     def _row_to_paper(row: sqlite3.Row) -> Paper:
+        row_keys = row.keys()
+        origin = row["origin"] if "origin" in row_keys and row["origin"] else "online"
         return Paper(
             id=row["id"],
             title=row["title"],
@@ -195,6 +206,7 @@ class Database:
             arxiv_id=row["arxiv_id"],
             topics=json.loads(row["topics_json"]),
             sources=json.loads(row["sources_json"]),
+            origin=origin,
             pdf_url=row["pdf_url"],
             pdf_path=row["pdf_path"],
             pdf_sha256=row["pdf_sha256"],
@@ -208,10 +220,10 @@ class Database:
                 """
                 INSERT INTO papers (
                     id, title, authors_json, year, abstract, doi, arxiv_id,
-                    topics_json, sources_json, pdf_url, pdf_path, pdf_sha256,
+                    topics_json, sources_json, origin, pdf_url, pdf_path, pdf_sha256,
                     text_status, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO UPDATE SET
                     title = excluded.title,
                     authors_json = excluded.authors_json,
@@ -221,6 +233,7 @@ class Database:
                     arxiv_id = excluded.arxiv_id,
                     topics_json = excluded.topics_json,
                     sources_json = excluded.sources_json,
+                    origin = excluded.origin,
                     pdf_url = excluded.pdf_url,
                     pdf_path = excluded.pdf_path,
                     pdf_sha256 = excluded.pdf_sha256,
@@ -237,6 +250,7 @@ class Database:
                     paper.arxiv_id,
                     json.dumps(paper.topics),
                     json.dumps(paper.sources),
+                    paper.origin,
                     paper.pdf_url,
                     paper.pdf_path,
                     paper.pdf_sha256,
@@ -280,10 +294,16 @@ class Database:
                     [(c.id, c.paper_id, c.page, c.text) for c in chunks],
                 )
 
-    def list_papers(self) -> list[Paper]:
-        """Return all saved papers ordered by creation time then title."""
+    def list_papers(self, origin: Optional[str] = None) -> list[Paper]:
+        """Return saved papers ordered by creation time then title, optionally filtered by origin."""
         with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM papers ORDER BY created_at, title").fetchall()
+            if origin in {"upload", "online"}:
+                rows = conn.execute(
+                    "SELECT * FROM papers WHERE origin = ? ORDER BY created_at, title",
+                    (origin,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM papers ORDER BY created_at, title").fetchall()
         return [self._row_to_paper(row) for row in rows]
 
     def delete_paper(self, paper_id: str) -> None:
