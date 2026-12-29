@@ -89,8 +89,12 @@ def render_qa_page(
                 "Go to Library →",
                 key=f"ask_goto_lib_{active_section}",
                 on_click=_go_to_library,
-                use_container_width=True,
+                width="stretch",
             )
+
+    pending_q = st.session_state.pop("pending_qa_question", None)
+    if pending_q:
+        st.session_state[f"qa_question_input_{active_section}"] = pending_q
 
     with st.form("ask_question_form"):
         question = st.text_input(

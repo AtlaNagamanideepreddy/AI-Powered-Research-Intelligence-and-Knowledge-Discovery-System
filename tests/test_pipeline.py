@@ -209,3 +209,18 @@ def test_full_app_all_seven_pages_empty_states_and_sidebar(
         at.sidebar.radio[0].set_value(page_name).run()
         assert not at.exception
         assert len(at.info) >= 1
+
+    # Verify Home interactive navigation buttons (Start Exploring, Quick Actions, Explore Graph)
+    # do not raise StreamlitWidgetAlreadyInstantiatedError.
+    at.sidebar.radio[0].set_value("Home").run()
+    assert not at.exception
+    start_btn = [b for b in at.button if "Start Exploring" in b.label][0]
+    start_btn.click().run()
+    assert not at.exception
+    assert at.sidebar.radio[0].value == "Find online"
+
+    at.sidebar.radio[0].set_value("Home").run()
+    explore_graph_btn = [b for b in at.button if "Explore Graph" in b.label][0]
+    explore_graph_btn.click().run()
+    assert not at.exception
+    assert at.sidebar.radio[0].value == "Graph"

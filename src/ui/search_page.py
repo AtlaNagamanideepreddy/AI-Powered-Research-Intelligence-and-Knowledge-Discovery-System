@@ -52,13 +52,13 @@ def _render_result_card(paper: Paper, library: LibraryService, saved_ids: set[st
                     "In library",
                     key=f"add_paper_{idx}_{paper.id}",
                     disabled=True,
-                    use_container_width=True,
+                    width="stretch",
                 )
             elif st.button(
                 "Add to library",
                 key=f"add_paper_{idx}_{paper.id}",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             ):
                 online_paper = paper.model_copy(update={"origin": "online"})
                 library.add_paper(online_paper)
@@ -83,6 +83,17 @@ def render_search_page(library: LibraryService, settings: Settings) -> None:
         "to your **Online papers** section (`origin='online'`)."
     )
 
+    pending_q = st.session_state.pop("pending_search_query", None)
+    if pending_q:
+        st.session_state["last_search_query"] = pending_q
+        limit_val = int(st.session_state.get("last_search_limit", 10))
+        with st.spinner("Searching OpenAlex, Semantic Scholar, and arXiv..."):
+            st.session_state["last_search_result"] = library.search_online(
+                pending_q,
+                limit=limit_val,
+                settings=settings,
+            )
+
     with st.form("search_papers_form"):
         col_query, col_limit, col_btn = st.columns([5, 1.5, 1.2])
         with col_query:
@@ -102,7 +113,7 @@ def render_search_page(library: LibraryService, settings: Settings) -> None:
         with col_btn:
             st.write("")
             st.write("")
-            submitted = st.form_submit_button("Search", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Search", type="primary", width="stretch")
 
     if submitted:
         cleaned_query = query.strip()
@@ -126,7 +137,17 @@ def render_search_page(library: LibraryService, settings: Settings) -> None:
 
     result: SearchResult = raw_result
     for source_name, err_message in result.errors.items():
-        st.warning(f"Source failed — **{source_name}**: {err_message}")
+        if (
+            source_name == "semantic_scholar"
+            and "429" in err_message
+            and not settings.semantic_scholar_api_key
+        ):
+            st.warning(
+                "Source notice — **semantic_scholar**: Rate-limited on the shared public pool (HTTP 429). "
+                "Add `SEMANTIC_SCHOLAR_API_KEY` in `.env` for dedicated access; results from other sources are shown below."
+            )
+        else:
+            st.warning(f"Source failed — **{source_name}**: {err_message}")
 
     last_query = st.session_state.get("last_search_query", "")
     if not result.papers:

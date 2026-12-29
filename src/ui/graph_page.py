@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Optional
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.services.graph import (
     DEFAULT_ALIASES_PATH,
@@ -109,14 +108,14 @@ def render_graph_page(
             data=export_graph_csv(filtered),
             file_name=f"knowledge_graph_{active_section}.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
     if filtered.number_of_nodes() == 0:
         st.info("No nodes match the current filter/search.")
     else:
         html = render_pyvis_html(filtered, height="600px")
-        components.html(html, height=620, scrolling=True)
+        st.iframe(html, height=620)
 
     st.divider()
     st.subheader("How Papers Are Related")
@@ -124,7 +123,7 @@ def render_graph_page(
     if rel_df.empty:
         st.info("No shared methods, datasets, authors, or topics connect two papers in this view yet.")
     else:
-        st.dataframe(rel_df, use_container_width=True, hide_index=True)
+        st.dataframe(rel_df, width="stretch", hide_index=True)
 
     st.divider()
     st.subheader("Shared Methods and Datasets")
@@ -132,7 +131,7 @@ def render_graph_page(
     if shared_df.empty:
         st.info("No methods or datasets are shared across 2 or more selected papers yet.")
     else:
-        st.dataframe(shared_df, use_container_width=True, hide_index=True)
+        st.dataframe(shared_df, width="stretch", hide_index=True)
 
     st.divider()
     st.subheader("Edge Evidence Details")

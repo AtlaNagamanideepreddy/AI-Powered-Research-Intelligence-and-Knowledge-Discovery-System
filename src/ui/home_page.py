@@ -9,7 +9,7 @@ from src.services.library import LibraryService
 
 
 def _navigate_to(page_name: str) -> None:
-    st.session_state["active_page"] = page_name
+    st.session_state["pending_page"] = page_name
 
 
 def render_home_page(library: LibraryService) -> None:
@@ -32,11 +32,12 @@ def render_home_page(library: LibraryService) -> None:
                 key="home_global_search_input",
             )
         with col_go:
-            go_search = st.form_submit_button("Search", type="primary", use_container_width=True)
+            go_search = st.form_submit_button("Search", type="primary", width="stretch")
 
-    if go_search and top_query.strip():
-        st.session_state["last_search_query"] = top_query.strip()
-        st.session_state["active_page"] = "Find online"
+    if go_search:
+        if top_query.strip():
+            st.session_state["pending_search_query"] = top_query.strip()
+        _navigate_to("Find online")
         st.rerun()
 
     # Hero banner
@@ -80,7 +81,7 @@ def render_home_page(library: LibraryService) -> None:
     ]
     for col, (label, target, key) in zip(qa_cols, quick_actions):
         with col:
-            if st.button(label, key=key, use_container_width=True):
+            if st.button(label, key=key, width="stretch"):
                 _navigate_to(target)
                 st.rerun()
 
@@ -94,7 +95,7 @@ def render_home_page(library: LibraryService) -> None:
             h_l, h_r = st.columns([2.2, 1])
             h_l.subheader("Recent Papers")
             with h_r:
-                if st.button("View All →", key="home_view_papers", use_container_width=True):
+                if st.button("View All →", key="home_view_papers", width="stretch"):
                     _navigate_to("Library")
                     st.rerun()
 
@@ -113,7 +114,7 @@ def render_home_page(library: LibraryService) -> None:
             g1, g2 = st.columns(2)
             g1.metric("Nodes", graph_nodes)
             g2.metric("Edges", graph_edges)
-            if st.button("Explore Graph →", type="primary", key="home_explore_graph", use_container_width=True):
+            if st.button("Explore Graph →", type="primary", key="home_explore_graph", width="stretch"):
                 _navigate_to("Graph")
                 st.rerun()
 
@@ -122,7 +123,7 @@ def render_home_page(library: LibraryService) -> None:
             i_l, i_r = st.columns([2.2, 1])
             i_l.subheader("Research Insights")
             with i_r:
-                if st.button("View All →", key="home_view_dirs", use_container_width=True):
+                if st.button("View All →", key="home_view_dirs", width="stretch"):
                     _navigate_to("Directions")
                     st.rerun()
 
@@ -148,9 +149,9 @@ def render_home_page(library: LibraryService) -> None:
                     key="home_quick_q_input",
                 )
             with b_col:
-                ask_go = st.form_submit_button("Ask →", type="primary", use_container_width=True)
-        if ask_go and quick_q.strip():
-            active_sec = st.session_state.get("active_section", "online")
-            st.session_state[f"qa_question_input_{active_sec}"] = quick_q.strip()
-            st.session_state["active_page"] = "Ask"
+                ask_go = st.form_submit_button("Ask →", type="primary", width="stretch")
+        if ask_go:
+            if quick_q.strip():
+                st.session_state["pending_qa_question"] = quick_q.strip()
+            _navigate_to("Ask")
             st.rerun()

@@ -171,3 +171,27 @@ The test suite uses generated PDFs and `FakeClient` (it never calls real externa
   ```powershell
   .\.venv\Scripts\streamlit.exe run app.py --server.port 8502
   ```
+
+---
+
+## 10. Deploying to Streamlit Community Cloud
+
+1. Go to **[share.streamlit.io](https://share.streamlit.io/)** and sign in with your GitHub account.
+2. Click **Create app** → **Yup, I have an app**.
+3. Fill in the deployment details:
+   - **Repository:** `AtlaNagamanideepreddy/AI-Powered-Research-Intelligence-and-Knowledge-Discovery-System`
+   - **Branch:** `main`
+   - **Main file path:** `app.py`
+4. Open **Advanced settings**:
+   - Set **Python version** to **`3.11`**.
+   - In **Secrets**, paste your keys in TOML format:
+     ```toml
+     GEMINI_API_KEY = "your_gemini_api_key_here"
+     GEMINI_MODEL = "gemini-2.5-flash"
+     OPENALEX_API_KEY = ""
+     SEMANTIC_SCHOLAR_API_KEY = ""
+     EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+     ```
+5. Click **Deploy!** Streamlit Cloud will install `requirements.txt` and launch your live app URL.
+   *(Note: Streamlit Community Cloud uses ephemeral disk storage, so uploaded PDFs and SQLite changes reset when the cloud container sleeps or redeploys.)*
+

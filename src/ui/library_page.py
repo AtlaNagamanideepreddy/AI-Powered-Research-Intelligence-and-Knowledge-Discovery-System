@@ -57,7 +57,7 @@ def _render_duplicate_title_warnings(library: LibraryService) -> None:
                 if st.button(
                     "Keep upload (remove online)",
                     key=f"dup_keep_upload_{idx}_{pair.upload_paper.id}_{pair.online_paper.id}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     library.keep_one_duplicate(pair.upload_paper.id, pair.online_paper.id)
                     st.rerun()
@@ -68,7 +68,7 @@ def _render_duplicate_title_warnings(library: LibraryService) -> None:
                 if st.button(
                     "Keep online (remove upload)",
                     key=f"dup_keep_online_{idx}_{pair.online_paper.id}_{pair.upload_paper.id}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     library.keep_one_duplicate(pair.online_paper.id, pair.upload_paper.id)
                     st.rerun()
@@ -131,7 +131,7 @@ def _render_library_card(
                 if st.button(
                     "Download & extract PDF",
                     key=f"lib_dl_{active_section}_{paper.id}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     try:
                         res = library.download_and_extract_paper(paper.id, pdfs_dir=pdfs_dir)
@@ -151,7 +151,7 @@ def _render_library_card(
                 if st.button(
                     "Re-extract text",
                     key=f"lib_reextract_{active_section}_{paper.id}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     try:
                         res = library.extract_local_paper_pdf(paper.id)
@@ -171,7 +171,7 @@ def _render_library_card(
                 if st.button(
                     "Use abstract only",
                     key=f"lib_abs_{active_section}_{paper.id}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     try:
                         res = library.use_abstract_only(paper.id)
@@ -187,7 +187,7 @@ def _render_library_card(
             if st.button(
                 "Remove",
                 key=f"lib_remove_{active_section}_{paper.id}",
-                use_container_width=True,
+                width='stretch',
             ):
                 library.remove_paper(paper.id)
                 st.session_state.pop(select_key, None)
@@ -250,7 +250,7 @@ def render_library_page(
             type="primary",
             disabled=not selected_papers,
             key=f"btn_analyse_{active_section}",
-            use_container_width=True,
+            width='stretch',
         ):
             if len(selected_papers) > library.max_selected:
                 st.error(
@@ -289,7 +289,7 @@ def render_library_page(
                 data=library.export_papers_csv(export_target),
                 file_name=f"library_{active_section}.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width='stretch',
             )
 
     analyse_report = st.session_state.pop("library_analyse_report", None)

@@ -75,7 +75,7 @@ def render_directions_page(
             "Generate directions",
             type="primary",
             key=f"btn_gen_directions_{active_section}",
-            use_container_width=True,
+            width='stretch',
         )
 
     if run_clicked:

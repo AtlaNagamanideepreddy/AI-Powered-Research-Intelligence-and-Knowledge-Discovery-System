@@ -112,7 +112,7 @@ def render_compare_page(
                 "Go to Library →",
                 key=f"compare_goto_lib_{active_section}",
                 on_click=_go_to_library_page,
-                use_container_width=True,
+                width='stretch',
             )
 
     df = build_comparison_dataframe(
@@ -122,7 +122,7 @@ def render_compare_page(
         mark_unverified=True,
     )
 
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.dataframe(df, width='stretch', hide_index=True)
 
     col_csv, col_xlsx = st.columns(2)
     with col_csv:
@@ -131,7 +131,7 @@ def render_compare_page(
             data=export_comparison_csv(df),
             file_name=f"comparison_{active_section}.csv",
             mime="text/csv",
-            use_container_width=True,
+            width='stretch',
         )
     with col_xlsx:
         st.download_button(
@@ -139,7 +139,7 @@ def render_compare_page(
             data=export_comparison_excel(df, ticked_papers, extractions_by_id),
             file_name=f"comparison_{active_section}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width='stretch',
         )
 
     # --- Ask about the table ---
@@ -202,14 +202,14 @@ def render_compare_page(
             "Explain connections",
             key=f"btn_explain_conn_{active_section}",
             disabled=len(ticked_papers) < 2,
-            use_container_width=True,
+            width='stretch',
         )
     with col_graph_btn:
         st.button(
             "Open Knowledge Graph →",
             key=f"btn_goto_graph_{active_section}",
             on_click=_go_to_graph_page,
-            use_container_width=True,
+            width='stretch',
         )
 
     if explain_clicked:
@@ -237,7 +237,7 @@ def render_compare_page(
         else:
             if conn_result.links:
                 conn_df = build_connections_dataframe(conn_result.links)
-                st.dataframe(conn_df, use_container_width=True, hide_index=True)
+                st.dataframe(conn_df, width='stretch', hide_index=True)
             if conn_result.points:
                 for idx, pt in enumerate(conn_result.points, start=1):
                     cites_str = " ".join(pt.citations)

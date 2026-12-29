@@ -38,6 +38,10 @@ def main() -> None:
     library = LibraryService(db)
     summary = settings.safe_summary()
 
+    pending_page = st.session_state.pop("pending_page", None)
+    if pending_page in PAGES:
+        st.session_state["active_page"] = pending_page
+
     with st.sidebar:
         st.markdown(
             """

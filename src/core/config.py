@@ -134,14 +134,18 @@ def load_settings(
             dict(dotenv_values(resolved_env)) if resolved_env.exists() else {}
         )
         allow_os_fallback = False
+        default_env_exists = True
     else:
         default_env = PROJECT_ROOT / ".env"
-        env_map = dict(dotenv_values(default_env)) if default_env.exists() else {}
+        default_env_exists = default_env.exists()
+        env_map = dict(dotenv_values(default_env)) if default_env_exists else {}
         allow_os_fallback = True
 
     def get_val(key: str) -> Optional[str]:
         val = _clean_optional_str(env_map.get(key))
-        if val is None and allow_os_fallback and key not in _KEY_ENV_TO_FIELD:
+        if val is None and allow_os_fallback and (
+            key not in _KEY_ENV_TO_FIELD or not default_env_exists
+        ):
             val = _clean_optional_str(os.environ.get(key))
         return val
 
