@@ -152,9 +152,10 @@ class LibraryService:
         self.db.replace_pages_and_chunks(paper_id, extraction.pages, chunks)
 
         warning = (
-            "PDF appears to be scanned (little or no embedded text). OCR is not enabled."
+            extraction.ocr_error
+            or "PDF appears to be scanned (little or no embedded text) and OCR could not extract text."
             if extraction.text_status == "scanned"
-            else None
+            else ("Extracted text using Tesseract OCR." if extraction.ocr_used else None)
         )
         return IngestResult(
             paper=paper,
@@ -208,9 +209,10 @@ class LibraryService:
         self.db.save_paper(updated)
         self.db.replace_pages_and_chunks(paper.id, extraction.pages, chunks)
         warning = (
-            "PDF appears to be scanned (little or no embedded text). OCR is not enabled."
+            extraction.ocr_error
+            or "PDF appears to be scanned (little or no embedded text) and OCR could not extract text."
             if extraction.text_status == "scanned"
-            else None
+            else ("Extracted text using Tesseract OCR." if extraction.ocr_used else None)
         )
         return IngestResult(
             paper=updated,
@@ -237,9 +239,10 @@ class LibraryService:
         self.db.save_paper(updated)
         self.db.replace_pages_and_chunks(paper.id, extraction.pages, chunks)
         warning = (
-            "PDF appears to be scanned (little or no embedded text). OCR is not enabled."
+            extraction.ocr_error
+            or "PDF appears to be scanned (little or no embedded text) and OCR could not extract text."
             if extraction.text_status == "scanned"
-            else None
+            else ("Extracted text using Tesseract OCR." if extraction.ocr_used else None)
         )
         return IngestResult(
             paper=updated,
@@ -342,9 +345,10 @@ class LibraryService:
         self.db.save_paper(updated)
         self.db.replace_pages_and_chunks(paper.id, extraction.pages, chunks)
         warning = (
-            "PDF appears to be scanned (little or no embedded text). OCR is not enabled."
+            extraction.ocr_error
+            or "PDF appears to be scanned (little or no embedded text) and OCR could not extract text."
             if extraction.text_status == "scanned"
-            else None
+            else ("Extracted text using Tesseract OCR." if extraction.ocr_used else None)
         )
         return IngestResult(
             paper=updated,

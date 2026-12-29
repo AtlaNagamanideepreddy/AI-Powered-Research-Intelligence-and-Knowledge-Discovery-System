@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 from pathlib import Path
-from typing import Optional, Union
+from typing import Callable, Optional, Union
 
 import pymupdf
 from pydantic import BaseModel, Field
@@ -69,6 +71,8 @@ class ExtractionResult(BaseModel):
     paper_id: str
     text_status: TextStatus
     pages: list[Page] = Field(default_factory=list)
+    ocr_used: bool = False
+    ocr_error: Optional[str] = None
 
 
 def clean_extracted_text(raw_text: str) -> str:
@@ -198,8 +202,66 @@ def extract_page_text_reading_order(page: pymupdf.Page) -> str:
     return clean_extracted_text("\n\n".join(b[4] for b in ordered_final))
 
 
-def extract_pdf(pdf_path: Union[Path, str], *, paper_id: str) -> ExtractionResult:
-    """Extract text page by page (1-indexed) and detect full_text vs scanned status."""
+def find_tesseract_tessdata() -> Optional[str]:
+    """Locate the Tesseract tessdata directory from env, PATH, or standard install locations."""
+    env_prefix = (os.environ.get("TESSDATA_PREFIX") or "").strip()
+    if env_prefix:
+        p = Path(env_prefix)
+        if (p / "eng.traineddata").exists():
+            return str(p)
+        if (p / "tessdata" / "eng.traineddata").exists():
+            return str(p / "tessdata")
+
+    which_bin = shutil.which("tesseract")
+    candidates: list[Path] = []
+    if which_bin:
+        bin_dir = Path(which_bin).resolve().parent
+        candidates.extend([bin_dir / "tessdata", bin_dir.parent / "share" / "tessdata"])
+
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    candidates.extend(
+        [
+            Path(r"C:\Program Files\Tesseract-OCR\tessdata"),
+            Path(r"C:\Program Files (x86)\Tesseract-OCR\tessdata"),
+            Path(local_app) / "Programs" / "Tesseract-OCR" / "tessdata" if local_app else Path(),
+            Path("/usr/share/tesseract-ocr/5/tessdata"),
+            Path("/usr/share/tesseract-ocr/4.00/tessdata"),
+            Path("/usr/share/tesseract-ocr/tessdata"),
+            Path("/usr/share/tessdata"),
+            Path("/opt/homebrew/share/tessdata"),
+        ]
+    )
+    for cand in candidates:
+        if cand and (cand / "eng.traineddata").exists():
+            return str(cand)
+    return None
+
+
+def ocr_page_with_tesseract(
+    page: pymupdf.Page,
+    *,
+    language: str = "eng",
+    dpi: int = 300,
+    tessdata: Optional[str] = None,
+) -> str:
+    """Run Tesseract OCR on a single PyMuPDF page and return cleaned text."""
+    resolved_tessdata = tessdata or find_tesseract_tessdata()
+    kwargs: dict[str, object] = {"language": language, "dpi": dpi, "full": True}
+    if resolved_tessdata:
+        kwargs["tessdata"] = resolved_tessdata
+    tp = page.get_textpage_ocr(**kwargs)
+    raw_text = page.get_text("text", textpage=tp)
+    return clean_extracted_text(str(raw_text or ""))
+
+
+def extract_pdf(
+    pdf_path: Union[Path, str],
+    *,
+    paper_id: str,
+    enable_ocr: bool = True,
+    ocr_fn: Optional[Callable[[pymupdf.Page], str]] = None,
+) -> ExtractionResult:
+    """Extract text page by page (1-indexed), falling back to Tesseract OCR for scanned PDFs."""
     path = Path(pdf_path)
     if not path.exists() or not path.is_file():
         raise CorruptPDFError(f"PDF file not found: '{path}'.")
@@ -235,14 +297,71 @@ def extract_pdf(pdf_path: Union[Path, str], *, paper_id: str) -> ExtractionResul
                 pass
             if text:
                 extracted_pages.append(Page(paper_id=paper_id, page=page_num, text=text))
+
+        if total_non_ws_chars == 0 and total_images == 0:
+            raise EmptyPDFError("PDF contains no extractable text or images.")
+
+        if total_non_ws_chars < SCANNED_MIN_CHARS and total_images > 0:
+            if not enable_ocr:
+                return ExtractionResult(
+                    paper_id=paper_id,
+                    text_status="scanned",
+                    pages=[],
+                    ocr_used=False,
+                )
+
+            tessdata_dir = None if ocr_fn is not None else find_tesseract_tessdata()
+            if ocr_fn is None and tessdata_dir is None:
+                return ExtractionResult(
+                    paper_id=paper_id,
+                    text_status="scanned",
+                    pages=[],
+                    ocr_used=False,
+                    ocr_error=(
+                        "Tesseract OCR is not installed or tessdata was not found. "
+                        "Install Tesseract OCR to extract scanned PDFs."
+                    ),
+                )
+
+            ocr_pages: list[Page] = []
+            ocr_chars = 0
+            try:
+                for idx in range(doc.page_count):
+                    page = doc.load_page(idx)
+                    page_num = idx + 1
+                    ocr_text = (
+                        clean_extracted_text(ocr_fn(page))
+                        if ocr_fn is not None
+                        else ocr_page_with_tesseract(page, tessdata=tessdata_dir)
+                    )
+                    ocr_chars += len(re.sub(r"\s+", "", ocr_text))
+                    if ocr_text:
+                        ocr_pages.append(Page(paper_id=paper_id, page=page_num, text=ocr_text))
+            except Exception as exc:
+                return ExtractionResult(
+                    paper_id=paper_id,
+                    text_status="scanned",
+                    pages=[],
+                    ocr_used=False,
+                    ocr_error=f"Tesseract OCR failed: {exc}",
+                )
+
+            if ocr_chars >= SCANNED_MIN_CHARS and ocr_pages:
+                return ExtractionResult(
+                    paper_id=paper_id,
+                    text_status="full_text",
+                    pages=ocr_pages,
+                    ocr_used=True,
+                )
+            return ExtractionResult(
+                paper_id=paper_id,
+                text_status="scanned",
+                pages=[],
+                ocr_used=False,
+                ocr_error="Tesseract OCR found insufficient readable text in this scanned PDF.",
+            )
     finally:
         doc.close()
-
-    if total_non_ws_chars == 0 and total_images == 0:
-        raise EmptyPDFError("PDF contains no extractable text or images.")
-
-    if total_non_ws_chars < SCANNED_MIN_CHARS and total_images > 0:
-        return ExtractionResult(paper_id=paper_id, text_status="scanned", pages=[])
 
     if total_non_ws_chars == 0:
         raise EmptyPDFError("PDF contains no extractable text.")

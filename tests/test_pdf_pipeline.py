@@ -170,12 +170,28 @@ def test_pdf_extract_two_column_dehyphenation_and_error_cases(tmp_path: Path) ->
     assert "algo-\nrithm" not in text
     assert text.index("LEFT_COL_START") < text.index("RIGHT_COL_START")
 
-    # Scanned PDF (image only, no text)
+    # Scanned PDF (image only, no text) with OCR disabled -> marked scanned
     scanned_path = tmp_path / "scanned.pdf"
     _make_scanned_pdf(scanned_path)
-    scanned_res = extract_pdf(scanned_path, paper_id="p-scanned")
+    scanned_res = extract_pdf(scanned_path, paper_id="p-scanned", enable_ocr=False)
     assert scanned_res.text_status == "scanned"
     assert scanned_res.pages == []
+    assert scanned_res.ocr_used is False
+
+    # Scanned PDF with Tesseract OCR callback -> extracted as full_text
+    ocr_res = extract_pdf(
+        scanned_path,
+        paper_id="p-scanned-ocr",
+        enable_ocr=True,
+        ocr_fn=lambda _page: (
+            "1. Introduction\n"
+            "This scanned research paper evaluates retrieval-augmented generation on Natural Questions."
+        ),
+    )
+    assert ocr_res.text_status == "full_text"
+    assert ocr_res.ocr_used is True
+    assert len(ocr_res.pages) == 1
+    assert "retrieval-augmented generation" in ocr_res.pages[0].text
 
     # Encrypted PDF
     enc_path = tmp_path / "encrypted.pdf"

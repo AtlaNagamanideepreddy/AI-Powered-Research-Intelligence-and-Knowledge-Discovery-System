@@ -166,7 +166,13 @@ The test suite uses generated PDFs and `FakeClient` (it never calls real externa
 - **`Missing GEMINI_API_KEY in .env`:** Make sure `.env` exists in the project root (not `.env.txt`), has `GEMINI_API_KEY=your_key`, and restart Streamlit.
 - **Only some papers show results in Ask / Compare:** Check **Library**—papers marked `Pending analysis` or `metadata_only` with `0` chunks haven't been analysed yet. Select them and click **Analyse selected**.
 - **HTTP `429` / Quota Exceeded:** Wait a minute and retry, or add `OPENALEX_API_KEY` / `SEMANTIC_SCHOLAR_API_KEY` in `.env`.
-- **Scanned PDFs:** Image-only PDFs are marked `scanned` (OCR is not enabled); use a text-based PDF or **Use abstract only**.
+- **Scanned PDFs (Tesseract OCR):** The app automatically runs Tesseract OCR via PyMuPDF when a PDF has no embedded text layer.
+  - On **Streamlit Community Cloud**, `packages.txt` installs `tesseract-ocr` automatically.
+  - On **Windows** locally, if Tesseract is not installed yet, install it once with:
+    ```powershell
+    winget install UB-Mannheim.TesseractOCR
+    ```
+    (Default install path `C:\Program Files\Tesseract-OCR\tessdata` is detected automatically.)
 - **Port already in use:** Run Streamlit on another port:
   ```powershell
   .\.venv\Scripts\streamlit.exe run app.py --server.port 8502
