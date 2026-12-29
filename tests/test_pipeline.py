@@ -199,9 +199,9 @@ def test_full_app_all_seven_pages_empty_states_and_sidebar(
     )
     assert tuple(at.sidebar.radio[0].options) == expected_pages
 
-    # Sidebar shows key status, never actual secret values.
+    # Sidebar never exposes secret values or API key status.
     sidebar_md = "\n".join(m.value for m in at.sidebar.markdown)
-    assert "Gemini: Set" in sidebar_md
+    assert "Gemini:" not in sidebar_md
     assert "top-secret-gemini-999" not in sidebar_md
 
     # Visit every page cleanly and confirm empty-state messages render with no exceptions.

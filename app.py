@@ -68,13 +68,6 @@ def main() -> None:
         st.caption(
             f"My uploads: {upload_selected}  |  Online: {online_selected}"
         )
-        st.divider()
-        st.subheader("API Keys")
-        st.write(f"Gemini: {'Set' if summary['GEMINI_API_KEY'] else 'Not set'}")
-        st.write(f"OpenAlex: {'Set' if summary['OPENALEX_API_KEY'] else 'Not set'}")
-        st.write(
-            f"Semantic Scholar: {'Set' if summary['SEMANTIC_SCHOLAR_API_KEY'] else 'Not set'}"
-        )
         if summary["DEMO_MODE"]:
             st.info("DEMO_MODE=1 (cached data only)")
         st.markdown(
